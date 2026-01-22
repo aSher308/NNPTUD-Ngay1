@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giải bài tập JavaScript - Product</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f4f4f9; }
+        h1 { color: #333; text-align: center; }
+        h2 { color: #0056b3; border-bottom: 2px solid #ddd; padding-bottom: 5px; margin-top: 30px; }
+        
+        /* Style cho các nút bấm */
+        button {
+            background-color: #007bff; color: white; border: none; padding: 10px 15px; 
+            cursor: pointer; border-radius: 5px; font-size: 14px; margin: 5px 0;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #0056b3; }
+
+        /* Khung hiển thị kết quả */
+        .result-box {
+            background: white; padding: 15px; border-radius: 5px; 
+            border: 1px solid #ccc; margin-top: 10px; min-height: 40px;
+        }
+
+        /* Style cho bảng dữ liệu */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        
+        .status-true { color: green; font-weight: bold; }
+        .status-false { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Bài tập Quản lý Sản Phẩm (JS)</h1>
+
+    <section>
+        <h2>Dữ liệu ban đầu (Câu 1 & 2)</h2>
+        <div id="original-data"></div>
+    </section>
+
+    <section>
+        <h2>Câu 3: Chỉ lấy Tên và Giá</h2>
+        <button onclick="solveQ3()">Xem kết quả</button>
+        <div id="result-q3" class="result-box">...</div>
+    </section>
+
+    <section>
+        <h2>Câu 4: Lọc sản phẩm còn hàng (Quantity > 0)</h2>
+        <button onclick="solveQ4()">Lọc sản phẩm</button>
+        <div id="result-q4" class="result-box">...</div>
+    </section>
+
+    <section>
+        <h2>Câu 5: Có sản phẩm giá > 30 triệu không?</h2>
+        <button onclick="solveQ5()">Kiểm tra</button>
+        <div id="result-q5" class="result-box">...</div>
+    </section>
+
+    <section>
+        <h2>Câu 6: Tất cả 'Accessories' có đang bán không?</h2>
+        <button onclick="solveQ6()">Kiểm tra</button>
+        <div id="result-q6" class="result-box">...</div>
+    </section>
+
+    <section>
+        <h2>Câu 7: Tổng giá trị kho hàng</h2>
+        <button onclick="solveQ7()">Tính tổng</button>
+        <div id="result-q7" class="result-box">...</div>
+    </section>
+
+    <section>
+        <h2>Câu 8: Duyệt mảng bằng for...of</h2>
+        <button onclick="solveQ8()">Chạy vòng lặp</button>
+        <div id="result-q8" class="result-box">...</div>
+    </section>
+
+    <section>
+        <h2>Câu 9: Duyệt thuộc tính (SP đầu tiên) bằng for...in</h2>
+        <button onclick="solveQ9()">Chạy vòng lặp</button>
+        <div id="result-q9" class="result-box">...</div>
+    </section>
+
+    <section>
+        <h2>Câu 10: Tên SP đang bán và còn hàng</h2>
+        <button onclick="solveQ10()">Lấy danh sách</button>
+        <div id="result-q10" class="result-box">...</div>
+    </section>
+
+    <script>
+        // --- CẤU HÌNH DỮ LIỆU CHUNG ---
+
+        // Câu 1: Constructor
+        function Product(id, name, price, quantity, category, isAvailable) {
+            this.id = id;
+            this.name = name;
+            this.price = price;
+            this.quantity = quantity;
+            this.category = category;
+            this.isAvailable = isAvailable;
+        }
+
+        // Câu 2: Khởi tạo mảng
+        const products = [
+            new Product(1, "Laptop Dell XPS", 35000000, 5, "Electronics", true),
+            new Product(2, "Chuột Logitech", 500000, 20, "Accessories", true),
+            new Product(3, "Bàn phím cơ", 1500000, 0, "Accessories", true), 
+            new Product(4, "Màn hình LG", 4000000, 3, "Electronics", false), 
+            new Product(5, "Tai nghe Sony", 2500000, 10, "Accessories", true),
+            new Product(6, "iPhone 15", 28000000, 8, "Electronics", true)
+        ];
+
+        // Hàm hỗ trợ format tiền Việt Nam
+        const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+        // Hàm hỗ trợ render bảng HTML từ mảng object
+        function renderTable(data, elementId) {
+            if (data.length === 0) {
+                document.getElementById(elementId).innerHTML = "Không có dữ liệu";
+                return;
+            }
+            let html = `<table><thead><tr>`;
+            // Lấy header từ key của object đầu tiên
+            Object.keys(data[0]).forEach(key => html += `<th>${key}</th>`);
+            html += `</tr></thead><tbody>`;
+            
+            data.forEach(item => {
+                html += `<tr>`;
+                Object.values(item).forEach(val => {
+                    // Nếu giá trị là boolean thì hiển thị icon hoặc text
+                    if (typeof val === 'boolean') {
+                        html += `<td class="${val ? 'status-true' : 'status-false'}">${val ? 'True' : 'False'}</td>`;
+                    } else if (typeof val === 'number' && val > 10000) { // Giả định số lớn là tiền
+                        html += `<td>${formatter.format(val)}</td>`;
+                    } else {
+                        html += `<td>${val}</td>`;
+                    }
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody></table>`;
+            document.getElementById(elementId).innerHTML = html;
+        }
+
+        // Hiển thị dữ liệu gốc ngay khi tải trang
+        renderTable(products, 'original-data');
+
+        // --- XỬ LÝ CÁC CÂU HỎI ---
+
+        // Câu 3: Map lấy name, price
+        function solveQ3() {
+            const data = products.map(p => ({ name: p.name, price: p.price }));
+            renderTable(data, 'result-q3');
+        }
+
+        // Câu 4: Filter quantity > 0
+        function solveQ4() {
+            const data = products.filter(p => p.quantity > 0);
+            renderTable(data, 'result-q4');
+        }
+
+        // Câu 5: Some price > 30tr
+        function solveQ5() {
+            const result = products.some(p => p.price > 30000000);
+            document.getElementById('result-q5').innerHTML = 
+                `Kết quả: <b>${result ? "CÓ" : "KHÔNG"}</b> (Có sản phẩm trên 30 triệu)`;
+        }
+
+        // Câu 6: Filter + Every (Accessories)
+        function solveQ6() {
+            const accessories = products.filter(p => p.category === 'Accessories');
+            const result = accessories.every(p => p.isAvailable === true);
+            document.getElementById('result-q6').innerHTML = 
+                `Kết quả: <b>${result}</b> (Không phải tất cả phụ kiện đều đang bán)`;
+        }
+
+        // Câu 7: Reduce tính tổng
+        function solveQ7() {
+            const total = products.reduce((sum, p) => sum + (p.price * p.quantity), 0);
+            document.getElementById('result-q7').innerHTML = 
+                `Tổng giá trị kho: <b>${formatter.format(total)}</b>`;
+        }
+
+        // Câu 8: For...of
+        function solveQ8() {
+            let html = "<ul>";
+            for (const p of products) {
+                let status = p.isAvailable ? "Đang bán" : "Ngừng bán";
+                html += `<li><b>${p.name}</b> - ${p.category} - <span class="${p.isAvailable ? 'status-true' : 'status-false'}">${status}</span></li>`;
+            }
+            html += "</ul>";
+            document.getElementById('result-q8').innerHTML = html;
+        }
+
+        // Câu 9: For...in
+        function solveQ9() {
+            const firstProduct = products[0];
+            let html = "<ul>";
+            html += "<li><i>Đang duyệt sản phẩm đầu tiên (id: 1)...</i></li>";
+            for (const key in firstProduct) {
+                html += `<li>Thuộc tính: <b>${key}</b> - Giá trị: ${firstProduct[key]}</li>`;
+            }
+            html += "</ul>";
+            document.getElementById('result-q9').innerHTML = html;
+        }
+
+        // Câu 10: Filter + Map
+        function solveQ10() {
+            const names = products
+                .filter(p => p.isAvailable && p.quantity > 0)
+                .map(p => p.name);
+            
+            // Hiển thị dạng danh sách
+            let html = "Danh sách: " + names.join(", ");
+            document.getElementById('result-q10').innerHTML = html;
+        }
+    </script>
+</body>
+</html>
